@@ -1,7 +1,7 @@
 
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Group, MeshStandardMaterial } from 'three'
+import { Group } from 'three'
 
 type PersonProps = {
   female?: boolean
@@ -14,227 +14,261 @@ function Person({
   female = false,
   position,
   walking = false,
-  wave = false
+  wave = false,
 }: PersonProps) {
   const root = useRef<Group>(null)
-
-  // These refs point to groups, not meshes.
-  const leftLeg = useRef<Group>(null)
-  const rightLeg = useRef<Group>(null)
   const leftArm = useRef<Group>(null)
   const rightArm = useRef<Group>(null)
+  const leftLeg = useRef<Group>(null)
+  const rightLeg = useRef<Group>(null)
 
-  const skin = useMemo(
-    () => new MeshStandardMaterial({
-      color: '#efc6aa',
-      roughness: 0.78
-    }),
-    []
-  )
-
-  const coat = useMemo(
-    () => new MeshStandardMaterial({
-      color: female ? '#d8c6a7' : '#18263b',
-      roughness: 0.9
-    }),
-    [female]
-  )
-
-  const hair = useMemo(
-    () => new MeshStandardMaterial({
-      color: female ? '#2b1714' : '#241a18',
-      roughness: 0.95
-    }),
-    [female]
-  )
-
-  const scarf = useMemo(
-    () => new MeshStandardMaterial({
-      color: female ? '#a88d78' : '#7c8795',
-      roughness: 1
-    }),
-    [female]
-  )
+  const materials = useMemo(() => ({
+    skin: '#f2c6aa',
+    skinShadow: '#d99f86',
+    hair: female ? '#38201e' : '#211d25',
+    hairLight: female ? '#56302a' : '#39303a',
+    coat: female ? '#ead8d0' : '#27354c',
+    coatDark: female ? '#b98e83' : '#172338',
+    accent: female ? '#b77d83' : '#a9b8c9',
+    trousers: female ? '#493a43' : '#303747',
+    shoes: '#29232a',
+    eye: '#38252a',
+  }), [female])
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
 
     if (root.current) {
       root.current.position.y =
-        position[1] + Math.sin(t * 1.5 + (female ? 0 : 1)) * 0.025
+        position[1] + Math.sin(t * 1.5 + (female ? 0 : 1)) * 0.018
     }
 
-    if (leftLeg.current && rightLeg.current) {
-      const swing = walking ? Math.sin(t * 7) * 0.38 : 0
-      leftLeg.current.rotation.x = swing
-      rightLeg.current.rotation.x = -swing
-    }
+    const step = walking ? Math.sin(t * 6) * 0.35 : 0
+
+    if (leftLeg.current) leftLeg.current.rotation.x = step
+    if (rightLeg.current) rightLeg.current.rotation.x = -step
 
     if (leftArm.current) {
       leftArm.current.rotation.z = wave
-        ? Math.sin(t * 5) * 0.42 - 0.5
-        : Math.sin(t * 1.4) * 0.035
+        ? Math.sin(t * 4) * 0.3 - 0.55
+        : Math.sin(t * 1.5) * 0.025
     }
 
     if (rightArm.current) {
-      rightArm.current.rotation.z = wave
-        ? -0.12
-        : Math.sin(t * 1.4 + 1) * 0.035
+      rightArm.current.rotation.z = Math.sin(t * 1.5 + 1) * 0.025
     }
   })
 
   return (
-    <group
-      ref={root}
-      position={position}
-      scale={female ? 0.94 : 1}
-    >
-      {/* Coat torso */}
-      <mesh position={[0, 1.42, 0]} material={coat} castShadow>
-        <capsuleGeometry args={[0.34, 0.78, 6, 12]} />
+    <group ref={root} position={position} scale={female ? 0.96 : 1}>
+      {/* Body */}
+      <mesh position={[0, 1.35, 0]} castShadow>
+        <capsuleGeometry args={[0.29, 0.65, 8, 16]} />
+        <meshStandardMaterial color={materials.coat} roughness={0.8} />
       </mesh>
 
-      <mesh position={[0, 1.02, 0]} material={coat} castShadow>
-        <cylinderGeometry args={[0.32, 0.39, 0.48, 12]} />
+      <mesh position={[0, 1.08, 0]} castShadow>
+        <cylinderGeometry args={[0.29, 0.34, 0.35, 24]} />
+        <meshStandardMaterial color={materials.coatDark} roughness={0.85} />
       </mesh>
 
-      {/* Neck and head */}
-      <mesh position={[0, 1.99, 0]} material={skin}>
-        <cylinderGeometry args={[0.105, 0.12, 0.22, 12]} />
+      {/* Female coat detail */}
+      {female && (
+        <>
+          <mesh position={[0, 1.05, 0.02]}>
+            <coneGeometry args={[0.43, 0.55, 24]} />
+            <meshStandardMaterial color="#d6b9b0" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 1.48, 0.285]}>
+            <sphereGeometry args={[0.055, 12, 12]} />
+            <meshStandardMaterial color="#a77c71" />
+          </mesh>
+        </>
+      )}
+
+      {/* Neck */}
+      <mesh position={[0, 1.87, 0]}>
+        <cylinderGeometry args={[0.09, 0.105, 0.22, 16]} />
+        <meshStandardMaterial color={materials.skin} />
       </mesh>
 
-      <mesh position={[0, 2.25, 0]} material={skin} castShadow>
-        <sphereGeometry args={[0.29, 24, 20]} />
+      {/* Head */}
+      <mesh position={[0, 2.13, 0]} castShadow>
+        <sphereGeometry args={[0.275, 32, 32]} />
+        <meshStandardMaterial
+          color={materials.skin}
+          roughness={0.72}
+        />
       </mesh>
 
-      {/* Facial features */}
-      <mesh position={[-0.105, 2.29, 0.251]}>
-        <sphereGeometry args={[0.027, 12, 10]} />
-        <meshStandardMaterial color="#493126" />
+      {/* Ears */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.265, 2.12, 0]}>
+          <sphereGeometry args={[0.055, 16, 16]} />
+          <meshStandardMaterial color={materials.skinShadow} />
+        </mesh>
+      ))}
+
+      {/* Eyes */}
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * 0.105, 2.16, 0.235]}>
+          <mesh>
+            <sphereGeometry args={[0.043, 16, 16]} />
+            <meshStandardMaterial color="#fffaf5" />
+          </mesh>
+          <mesh position={[0, 0, 0.035]}>
+            <sphereGeometry args={[0.026, 16, 16]} />
+            <meshStandardMaterial color={materials.eye} />
+          </mesh>
+          <mesh position={[0.008, 0.012, 0.055]}>
+            <sphereGeometry args={[0.008, 8, 8]} />
+            <meshBasicMaterial color="white" />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Eyebrows */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * 0.105, 2.225, 0.245]}
+          rotation={[0, 0, side * -0.08]}
+        >
+          <boxGeometry args={[0.085, 0.014, 0.018]} />
+          <meshStandardMaterial color={materials.hair} />
+        </mesh>
+      ))}
+
+      {/* Nose */}
+      <mesh position={[0, 2.105, 0.275]}>
+        <sphereGeometry args={[0.025, 12, 12]} />
+        <meshStandardMaterial color={materials.skinShadow} />
       </mesh>
 
-      <mesh position={[0.105, 2.29, 0.251]}>
-        <sphereGeometry args={[0.027, 12, 10]} />
-        <meshStandardMaterial color="#493126" />
-      </mesh>
-
-      <mesh position={[0, 2.20, 0.277]}>
-        <sphereGeometry args={[0.035, 10, 10]} />
-        <meshStandardMaterial color="#d99e82" />
-      </mesh>
-
-      <mesh position={[0, 2.12, 0.265]}>
-        <boxGeometry args={[0.105, 0.018, 0.018]} />
-        <meshStandardMaterial color="#9e514d" />
+      {/* Smile */}
+      <mesh position={[0, 2.035, 0.263]}>
+        <boxGeometry args={[0.075, 0.012, 0.012]} />
+        <meshStandardMaterial color="#a85f63" />
       </mesh>
 
       {/* Hair cap */}
       <mesh
-        position={[0, 2.43, -0.005]}
-        material={hair}
-        scale={[1.02, 0.65, 1.02]}
+        position={[0, 2.34, -0.025]}
+        scale={female ? [1.05, 0.72, 1.05] : [1.05, 0.62, 1.08]}
       >
-        <sphereGeometry args={[0.29, 20, 16]} />
+        <sphereGeometry args={[0.29, 32, 24]} />
+        <meshStandardMaterial color={materials.hair} roughness={0.88} />
       </mesh>
 
-      {female && (
-        <group>
-          {Array.from({ length: 18 }, (_, i) => (
-            <mesh
-              key={i}
-              position={[
-                Math.sin(i * 2.4) * 0.27,
-                2.35 + Math.cos(i * 1.7) * 0.12,
-                Math.cos(i * 2.4) * 0.17
-              ]}
-              material={hair}
-            >
-              <sphereGeometry args={[0.105, 10, 8]} />
-            </mesh>
+      {female ? (
+        <>
+          {/* Long hair behind the shoulders */}
+          {[-1, 1].map((side) => (
+            <group key={side}>
+              <mesh
+                position={[side * 0.245, 1.85, -0.11]}
+                rotation={[0, 0, side * -0.08]}
+                castShadow
+              >
+                <capsuleGeometry args={[0.105, 0.75, 8, 16]} />
+                <meshStandardMaterial color={materials.hair} roughness={0.85} />
+              </mesh>
+              <mesh
+                position={[side * 0.29, 1.55, -0.09]}
+                rotation={[0, 0, side * -0.1]}
+              >
+                <capsuleGeometry args={[0.07, 0.42, 8, 12]} />
+                <meshStandardMaterial color={materials.hairLight} />
+              </mesh>
+            </group>
           ))}
 
-          {/* Glasses */}
+          {/* Front hair strands */}
           {[-1, 1].map((side) => (
             <mesh
               key={side}
-              position={[side * 0.105, 2.29, 0.28]}
-              rotation={[0, 0, side * 0.05]}
+              position={[side * 0.21, 2.23, 0.16]}
+              rotation={[0, 0, side * 0.2]}
             >
-              <torusGeometry args={[0.075, 0.012, 8, 20]} />
-              <meshStandardMaterial color="#111111" metalness={0.2} />
+              <capsuleGeometry args={[0.075, 0.24, 8, 12]} />
+              <meshStandardMaterial color={materials.hairLight} />
             </mesh>
           ))}
 
-          <mesh position={[0, 2.29, 0.29]}>
-            <boxGeometry args={[0.055, 0.012, 0.012]} />
-            <meshStandardMaterial color="#111111" />
+          {/* Hair fringe */}
+          <mesh position={[0, 2.39, 0.19]} rotation={[0.1, 0, 0]}>
+            <sphereGeometry args={[0.22, 24, 12]} />
+            <meshStandardMaterial color={materials.hair} />
           </mesh>
-        </group>
+        </>
+      ) : (
+        <>
+          {/* Modern textured hairstyle */}
+          {[-1, -0.5, 0, 0.5, 1].map((side, i) => (
+            <mesh
+              key={i}
+              position={[side * 0.12, 2.48 + (i % 2) * 0.035, 0.08]}
+              rotation={[0, 0, side * -0.28]}
+            >
+              <coneGeometry args={[0.12, 0.25, 12]} />
+              <meshStandardMaterial color={materials.hairLight} />
+            </mesh>
+          ))}
+          <mesh position={[0, 2.34, 0.17]}>
+            <sphereGeometry args={[0.22, 24, 16]} />
+            <meshStandardMaterial color={materials.hair} />
+          </mesh>
+        </>
       )}
 
-      {!female && (
-        <mesh
-          position={[0, 2.47, 0.13]}
-          material={hair}
-          scale={[0.95, 0.32, 0.65]}
-        >
-          <sphereGeometry args={[0.22, 16, 10]} />
-        </mesh>
-      )}
-
-      {/* Scarf */}
-      <mesh position={[0, 1.88, 0.03]} material={scarf}>
-        <torusGeometry args={[0.17, 0.055, 8, 20]} />
+      {/* Collar */}
+      <mesh position={[0, 1.82, 0.02]}>
+        <torusGeometry args={[0.125, 0.035, 10, 24]} />
+        <meshStandardMaterial color={materials.accent} />
       </mesh>
 
       {/* Arms */}
-      <group ref={leftArm} position={[-0.38, 1.68, 0]}>
-        <mesh position={[0, -0.25, 0]} material={coat} castShadow>
-          <capsuleGeometry args={[0.105, 0.42, 5, 10]} />
-        </mesh>
-        <mesh position={[0, -0.51, 0.01]} material={skin}>
-          <sphereGeometry args={[0.09, 12, 10]} />
-        </mesh>
-      </group>
+      {[-1, 1].map((side) => (
+        <group
+          key={side}
+          ref={side === -1 ? leftArm : rightArm}
+          position={[side * 0.34, 1.62, 0]}
+        >
+          <mesh position={[0, -0.22, 0]} castShadow>
+            <capsuleGeometry args={[0.085, 0.37, 8, 12]} />
+            <meshStandardMaterial color={materials.coat} />
+          </mesh>
+          <mesh position={[0, -0.46, 0.015]}>
+            <sphereGeometry args={[0.075, 16, 16]} />
+            <meshStandardMaterial color={materials.skin} />
+          </mesh>
+        </group>
+      ))}
 
-      <group ref={rightArm} position={[0.38, 1.68, 0]}>
-        <mesh position={[0, -0.25, 0]} material={coat} castShadow>
-          <capsuleGeometry args={[0.105, 0.42, 5, 10]} />
-        </mesh>
-        <mesh position={[0, -0.51, 0.01]} material={skin}>
-          <sphereGeometry args={[0.09, 12, 10]} />
-        </mesh>
-      </group>
-
-      {/* Legs and boots */}
-      <group ref={leftLeg} position={[-0.16, 0.83, 0]}>
-        <mesh position={[0, -0.28, 0]}>
-          <capsuleGeometry args={[0.13, 0.48, 5, 10]} />
-          <meshStandardMaterial color="#252936" />
-        </mesh>
-        <mesh position={[0, -0.58, 0.07]}>
-          <boxGeometry args={[0.22, 0.16, 0.36]} />
-          <meshStandardMaterial color="#29231f" />
-        </mesh>
-      </group>
-
-      <group ref={rightLeg} position={[0.16, 0.83, 0]}>
-        <mesh position={[0, -0.28, 0]}>
-          <capsuleGeometry args={[0.13, 0.48, 5, 10]} />
-          <meshStandardMaterial color="#252936" />
-        </mesh>
-        <mesh position={[0, -0.58, 0.07]}>
-          <boxGeometry args={[0.22, 0.16, 0.36]} />
-          <meshStandardMaterial color="#29231f" />
-        </mesh>
-      </group>
+      {/* Legs */}
+      {[-1, 1].map((side) => (
+        <group
+          key={side}
+          ref={side === -1 ? leftLeg : rightLeg}
+          position={[side * 0.15, 0.82, 0]}
+        >
+          <mesh position={[0, -0.27, 0]} castShadow>
+            <capsuleGeometry args={[0.115, 0.43, 8, 12]} />
+            <meshStandardMaterial color={materials.trousers} />
+          </mesh>
+          <mesh position={[0, -0.53, 0.075]} castShadow>
+            <boxGeometry args={[0.2, 0.14, 0.34]} />
+            <meshStandardMaterial color={materials.shoes} roughness={0.8} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }
 
 export default function ProceduralCouple({
   walking = false,
-  wave = false
+  wave = false,
 }: {
   walking?: boolean
   wave?: boolean
@@ -247,7 +281,6 @@ export default function ProceduralCouple({
         walking={walking}
         wave={wave}
       />
-
       <Person
         position={[0.72, 0, 0]}
         walking={walking}
